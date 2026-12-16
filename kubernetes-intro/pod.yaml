@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kubernetes-intro
+  namespace: homework
+  labels:
+    app: kubernetes-intro
+spec:
+  initContainers:
+    - name: init-downloader
+      image: busybox:1.36
+      command:
+        - wget
+        - -O
+        - /init/index.html
+        - http://example.com/
+      volumeMounts:
+        - name: homework-volume
+          mountPath: /init
+  containers:
+    - name: webapp
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - httpd -f -vv -p 8000 -h /homework & wait
+      ports:
+        - name: http
+          containerPort: 8000
+          hostPort: 8000
+      volumeMounts:
+        - name: homework-volume
+          mountPath: /homework
+      lifecycle:
+        preStop:
+          exec:
+            command:
+              [
+                "sh",
+                "-c",
+                "rm -f /homework/index.html; p=$(pidof httpd) && kill -TERM $p || true",
+              ]
+  volumes:
+    - name: homework-volume
+      emptyDir: {}
