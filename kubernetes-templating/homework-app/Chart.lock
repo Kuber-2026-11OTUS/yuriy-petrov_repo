@@ -1,0 +1,6 @@
+dependencies:
+- name: redis
+  repository: https://groundhog2k.github.io/helm-charts
+  version: 2.5.6
+digest: sha256:5132578f0d5212d3bf9c01894efe32fb577721f2d7f2962c1376a6fc86f5a835
+generated: "2026-12-25T14:21:44.485046389+03:00"

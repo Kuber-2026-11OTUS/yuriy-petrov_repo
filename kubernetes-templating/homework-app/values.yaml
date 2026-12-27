@@ -1,0 +1,93 @@
+# Значения по умолчанию для чарта homework-app.
+
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 1
+
+image:
+  repository: busybox
+  tag: "1.36"
+
+containerName: webapp
+containerPort: 8000
+
+initContainers:
+  downloader:
+    name: init-downloader
+    image:
+      repository: busybox
+      tag: "1.36"
+    url: http://example.com/
+  metrics:
+    name: init-metrics
+    image:
+      repository: curlimages/curl
+      tag: "8.11.1"
+    url: https://kubernetes.default.svc/metrics
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+    maxSurge: 1
+
+probes:
+  readiness:
+    enabled: true
+    initialDelaySeconds: 5
+    periodSeconds: 5
+  liveness:
+    enabled: false
+    initialDelaySeconds: 15
+    periodSeconds: 10
+
+nodeSelector: {}
+
+serviceAccount:
+  name: ""
+  monitoring:
+    name: ""
+  cd:
+    name: ""
+
+persistence:
+  accessModes:
+    - ReadWriteOnce
+  size: 10Mi
+  storageClassName: ""
+
+storageClass:
+  provisioner: k8s.io/minikube-hostpath
+  reclaimPolicy: Retain
+  volumeBindingMode: Immediate
+
+config:
+  key: file
+  content: |
+    key1=value1
+    key2=value2
+    key3=value3
+
+service:
+  type: ClusterIP
+  port: 80
+  portName: http
+  targetPort: http
+
+gateway:
+  className: traefik
+  listener:
+    name: http
+    port: 8000
+  allowedRoutesFrom: All
+
+httpRoute:
+  hostnames: []
+
+redis:
+  enabled: true
+  fullnameOverride: redis
+  storage:
+    requestedSize: 64Mi
+    className: ""

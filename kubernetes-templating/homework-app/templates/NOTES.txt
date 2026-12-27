@@ -1,0 +1,40 @@
+{{- $host := "" }}
+{{- if .Values.httpRoute.hostnames }}
+{{- $host = first .Values.httpRoute.hostnames }}
+{{- end }}
+{{- $target := $host | default "<HOST>" }}
+{{- $ip := "" }}
+{{- $svc := lookup "v1" "Service" "traefik" "traefik" }}
+{{- if $svc }}
+{{- $ingress := $svc.status.loadBalancer.ingress }}
+{{- if $ingress }}
+{{- $ip = (first $ingress).ip | default (first $ingress).hostname | default "" }}
+{{- end }}
+{{- end }}
+{{ .Chart.Name }} {{ .Chart.Version }} установлен в namespace {{ .Release.Namespace }}.
+
+Адрес сервиса:
+{{- if $host }}
+  http://{{ $host }}/
+Ресурсы:
+  http://{{ $host }}/homepage
+  http://{{ $host }}/index.html
+  http://{{ $host }}/metrics.html
+  http://{{ $host }}/conf/file
+{{- end }}
+{{- if not $ip }}
+
+Внимание: EXTERNAL-IP Traefik ещё не выдан, поэтому адрес точки входа пока неизвестен.
+Запустите туннель в отдельном терминале:
+  minikube tunnel
+затем повторите.
+{{- end }}
+
+{{- if $ip }}
+
+Для доступа с хоста добавьте в /etc/hosts:
+  {{ $ip | default "<EXTERNAL-IP>" }} {{ $target }}
+
+Без правки hosts:
+  curl --resolve {{ $target }}:80:{{ $ip }} http://{{ $target }}/index.html
+{{- end }}

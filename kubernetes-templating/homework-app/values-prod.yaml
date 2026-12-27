@@ -1,0 +1,23 @@
+# Окружение prod.
+
+replicaCount: 3
+
+persistence:
+  size: 20Mi
+
+httpRoute:
+  hostnames:
+    - homework.otus
+
+probes:
+  liveness:
+    # демонстрация включаемости liveness
+    enabled: true
+
+nodeSelector:
+  homework: "true"
+
+redis:
+  storage:
+    requestedSize: 128Mi
+    className: prod-homework-app

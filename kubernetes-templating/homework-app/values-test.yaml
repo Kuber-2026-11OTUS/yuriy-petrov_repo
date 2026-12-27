@@ -1,0 +1,22 @@
+# Окружение test.
+
+replicaCount: 1
+
+persistence:
+  size: 10Mi
+
+httpRoute:
+  hostnames:
+    - test.homework.otus
+
+redis:
+  storage:
+    requestedSize: 64Mi
+    className: test-homework-app
+
+config:
+  key: file
+  content: |
+    key1=test_value1
+    key2=test_value2
+    key3=test_value3

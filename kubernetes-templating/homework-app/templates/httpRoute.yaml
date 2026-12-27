@@ -1,0 +1,37 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "homework-app.resourceName" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homework-app.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ include "homework-app.resourceName" . }}
+      sectionName: {{ .Values.gateway.listener.name }}
+  {{- if not .Values.httpRoute.hostnames }}
+  {{- fail "httpRoute.hostnames обязателен!" }}
+  {{- end }}
+  hostnames:
+    {{- toYaml .Values.httpRoute.hostnames | nindent 4 }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ include "homework-app.resourceName" . }}
+          port: {{ .Values.service.port }}
+    - matches:
+        - path:
+            type: Exact
+            value: /homepage
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /index.html
+      backendRefs:
+        - name: {{ include "homework-app.resourceName" . }}
+          port: {{ .Values.service.port }}
