@@ -1,0 +1,32 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: homework-route
+  namespace: homework
+spec:
+  parentRefs:
+    - name: homework-gateway
+      sectionName: http
+  hostnames:
+    - homework.otus
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: kubernetes-networks
+          port: 80
+    - matches:
+        - path:
+            type: Exact
+            value: /homepage
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /index.html
+      backendRefs:
+        - name: kubernetes-networks
+          port: 80
