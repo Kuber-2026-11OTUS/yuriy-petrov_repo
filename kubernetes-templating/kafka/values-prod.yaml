@@ -1,0 +1,26 @@
+image:
+  registry: docker.io
+  repository: bitnamilegacy/kafka
+  tag: 3.5.2-debian-11-r9
+  pullPolicy: IfNotPresent
+
+controller:
+  replicaCount: 5
+  heapOpts: "-Xmx256m -Xms256m"
+  resources:
+    limits:
+      memory: 1Gi
+  persistence:
+    enabled: true
+    size: 100Mi
+
+listeners:
+  client:
+    protocol: SASL_PLAINTEXT
+  interbroker:
+    protocol: SASL_PLAINTEXT
+
+sasl:
+  enabledMechanisms: PLAIN
+  interBrokerMechanism: PLAIN
+  controllerMechanism: PLAIN
