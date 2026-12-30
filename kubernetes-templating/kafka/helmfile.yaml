@@ -1,0 +1,20 @@
+helmDefaults:
+  kubeContext: minikube
+  wait: true
+  deleteWait: true
+  cascade: foreground
+
+releases:
+  - name: kafka
+    namespace: prod
+    chart: oci://registry-1.docker.io/bitnamicharts/kafka
+    version: 25.3.5
+    values:
+      - values-prod.yaml
+
+  - name: kafka
+    namespace: dev
+    chart: oci://registry-1.docker.io/bitnamicharts/kafka
+    version: ">=32.0.0"
+    values:
+      - values-dev.yaml

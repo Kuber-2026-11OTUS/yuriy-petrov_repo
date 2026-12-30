@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "homework-app.resourceName" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "homework-app.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    {{- toYaml .Values.strategy | nindent 4 }}
+  selector:
+    matchLabels:
+      {{- include "homework-app.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "homework-app.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "homework-app.monitoringServiceAccountName" . }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: {{ .Values.initContainers.downloader.name }}
+          image: {{ .Values.initContainers.downloader.image.repository }}:{{ .Values.initContainers.downloader.image.tag }}
+          command:
+            - wget
+            - -O
+            - /init/index.html
+            - {{ .Values.initContainers.downloader.url }}
+          volumeMounts:
+            - name: homework-volume
+              mountPath: /init
+        - name: {{ .Values.initContainers.metrics.name }}
+          image: {{ .Values.initContainers.metrics.image.repository }}:{{ .Values.initContainers.metrics.image.tag }}
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              TOKEN="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)"
+              TMP="$(mktemp /homework/.metrics.XXXXXX)"
+              curl -fS \
+                --cacert /var/run/secrets/kubernetes.io/serviceaccount/ca.crt \
+                --header "Authorization: Bearer ${TOKEN}" \
+                --output "$TMP" \
+                {{ .Values.initContainers.metrics.url }}
+              mv -f "$TMP" /homework/metrics.html
+          volumeMounts:
+            - name: homework-volume
+              mountPath: /homework
+      containers:
+        - name: {{ .Values.containerName }}
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          command:
+            - sh
+            - -c
+            - httpd -f -vv -p {{ .Values.containerPort }} -h /homework & wait
+          ports:
+            - name: {{ .Values.service.targetPort }}
+              containerPort: {{ .Values.containerPort }}
+          {{- if .Values.probes.readiness.enabled }}
+          readinessProbe:
+            httpGet:
+              path: /index.html
+              port: {{ .Values.containerPort }}
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+          {{- end }}
+          {{- if .Values.probes.liveness.enabled }}
+          livenessProbe:
+            httpGet:
+              path: /index.html
+              port: {{ .Values.containerPort }}
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+          {{- end }}
+          volumeMounts:
+            - name: homework-volume
+              mountPath: /homework
+            - name: config-volume
+              mountPath: /homework/conf
+              readOnly: true
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - sh
+                  - -c
+                  - p=$(pidof httpd) && kill -TERM $p || true
+      volumes:
+        - name: homework-volume
+          persistentVolumeClaim:
+            claimName: {{ include "homework-app.pvcName" . }}
+        - name: config-volume
+          configMap:
+            name: {{ include "homework-app.configMapName" . }}
